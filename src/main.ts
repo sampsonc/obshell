@@ -24,6 +24,18 @@ export default class ObshellPlugin extends Plugin {
       callback: () => this.activateTerminal(),
     });
 
+    this.addCommand({
+      id: "open-terminal-bottom",
+      name: "Open terminal (bottom pane)",
+      callback: () => this.activateTerminal("horizontal"),
+    });
+
+    this.addCommand({
+      id: "open-terminal-right",
+      name: "Open terminal (right pane)",
+      callback: () => this.activateTerminal("vertical"),
+    });
+
     this.addRibbonIcon("terminal", "Open terminal", () => {
       this.activateTerminal();
     });
@@ -41,8 +53,12 @@ export default class ObshellPlugin extends Plugin {
     this.app.workspace.detachLeavesOfType(VIEW_TYPE_TERMINAL);
   }
 
-  async activateTerminal(): Promise<void> {
-    const leaf = this.app.workspace.getLeaf("split");
+  async activateTerminal(
+    direction?: "horizontal" | "vertical"
+  ): Promise<void> {
+    const leaf = direction
+      ? this.app.workspace.getLeaf("split", direction)
+      : this.app.workspace.getLeaf("split");
     await leaf.setViewState({
       type: VIEW_TYPE_TERMINAL,
       active: true,

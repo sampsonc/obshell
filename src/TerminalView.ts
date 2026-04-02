@@ -5,6 +5,7 @@ import { WebLinksAddon } from "@xterm/addon-web-links";
 import { ImageAddon } from "@xterm/addon-image";
 import { createBackend, ITerminalBackend } from "./backend";
 import type ObshellPlugin from "./main";
+import type { ObshellSettings } from "./settings";
 
 export const VIEW_TYPE_TERMINAL = "obshell-terminal";
 
@@ -15,6 +16,7 @@ export class TerminalView extends ItemView {
   private backend: ITerminalBackend | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private resizeTimeout: ReturnType<typeof setTimeout> | null = null;
+  private tabTitle = "Terminal";
 
   constructor(leaf: WorkspaceLeaf, plugin: ObshellPlugin) {
     super(leaf);
@@ -26,7 +28,7 @@ export class TerminalView extends ItemView {
   }
 
   getDisplayText(): string {
-    return "Terminal";
+    return this.tabTitle;
   }
 
   getIcon(): string {
@@ -41,7 +43,7 @@ export class TerminalView extends ItemView {
     const termDiv = container.createDiv({ cls: "obshell-terminal" });
 
     const settings = this.plugin.settings;
-    const theme = this.getTheme();
+    const theme = this.getTheme(settings);
 
     this.terminal = new Terminal({
       fontSize: settings.fontSize,
@@ -63,8 +65,15 @@ export class TerminalView extends ItemView {
     const cols = this.terminal.cols;
     const rows = this.terminal.rows;
 
-    // Get vault base path as working directory
-    const cwd = (this.app.vault.adapter as any).getBasePath?.() || process.cwd();
+    // Determine working directory
+    const vaultRoot =
+      (this.app.vault.adapter as any).getBasePath?.() || process.cwd();
+    const cwd = settings.defaultCwd || vaultRoot;
+
+    // Parse shell args from settings
+    const shellArgs = settings.shellArgs
+      ? settings.shellArgs.split(/\s+/).filter((a) => a.length > 0)
+      : [];
 
     // Resolve plugin directory for native module loading
     const pluginDir = (this.plugin.manifest as any).dir
@@ -73,7 +82,14 @@ export class TerminalView extends ItemView {
         this.plugin.manifest.id
       : process.cwd();
 
-    this.backend = createBackend(settings.shellPath, cwd, cols, rows, pluginDir);
+    this.backend = createBackend(
+      settings.shellPath,
+      shellArgs,
+      cwd,
+      cols,
+      rows,
+      pluginDir
+    );
     this.plugin.registerBackend(this.backend);
 
     // Wire data flow
@@ -83,10 +99,15 @@ export class TerminalView extends ItemView {
 
     this.backend.onData((data) => {
       this.terminal?.write(data);
+      if (settings.showTabTitle) {
+        this.updateTabTitle(data);
+      }
     });
 
     this.backend.onExit(() => {
       this.terminal?.write("\r\n[Process exited]\r\n");
+      this.tabTitle = "Terminal (exited)";
+      (this.leaf as any).updateHeader?.();
     });
 
     // Copy/paste support
@@ -136,7 +157,7 @@ export class TerminalView extends ItemView {
     this.registerEvent(
       this.app.workspace.on("css-change", () => {
         if (this.terminal) {
-          this.terminal.options.theme = this.getTheme();
+          this.terminal.options.theme = this.getTheme(this.plugin.settings);
         }
       })
     );
@@ -160,7 +181,49 @@ export class TerminalView extends ItemView {
     this.fitAddon = null;
   }
 
-  private getTheme(): Record<string, string> {
+  private updateTabTitle(data: string): void {
+    // Parse OSC title sequences: ESC ] 0 ; <title> BEL  or  ESC ] 2 ; <title> BEL
+    const oscMatch = data.match(/\x1b\](?:0|2);([^\x07\x1b]*)\x07/);
+    if (oscMatch) {
+      this.tabTitle = oscMatch[1];
+      (this.leaf as any).updateHeader?.();
+      return;
+    }
+
+    // Fallback: extract directory from common prompt patterns
+    // Matches ~ or /path/to/dir at the end of output before prompt chars
+    const cwdMatch = data.match(
+      /(?:^|\n)\s*(?:\S+@\S+[: ])?([~\/][^\s$#%>]*)/
+    );
+    if (cwdMatch) {
+      const dir = cwdMatch[1];
+      // Only update if it looks like a path, not a command
+      if (dir.startsWith("~") || dir.startsWith("/")) {
+        const short = dir.split("/").pop() || dir;
+        this.tabTitle = short === "~" ? "~" : short;
+        (this.leaf as any).updateHeader?.();
+      }
+    }
+  }
+
+  private getTheme(settings: ObshellSettings): Record<string, string> {
+    if (settings.useCustomTheme) {
+      return {
+        background: settings.customBackground,
+        foreground: settings.customForeground,
+        cursor: settings.customCursor,
+        cursorAccent: settings.customBackground,
+        black: settings.customBlack,
+        red: settings.customRed,
+        green: settings.customGreen,
+        yellow: settings.customYellow,
+        blue: settings.customBlue,
+        magenta: settings.customMagenta,
+        cyan: settings.customCyan,
+        white: settings.customWhite,
+      };
+    }
+
     const isDark = document.body.classList.contains("theme-dark");
     const style = getComputedStyle(document.body);
     const bg = style.getPropertyValue("--background-primary").trim();

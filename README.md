@@ -8,11 +8,12 @@ Works on macOS, Linux, and Windows.
 
 - Full PTY terminal via [node-pty](https://github.com/microsoft/node-pty) (supports vim, htop, and other interactive programs)
 - Multiple independent terminal instances
-- Adapts to Obsidian's light/dark theme
+- Adapts to Obsidian's light/dark theme or use fully custom terminal colors
+- Dynamic tab titles showing current directory or process name
 - Inline image support (Sixel and iTerm2 protocols)
 - Clickable URLs
-- Configurable shell, font, font size, scrollback, and cursor blink
-- Working directory defaults to your vault root
+- Configurable shell path, arguments, font, scrollback, and working directory
+- Open terminals in bottom or side panes with assignable hotkeys
 - Copy/paste with Cmd+C/V (macOS) or Ctrl+C/V (Windows/Linux)
 
 ## Installation
@@ -53,8 +54,12 @@ node deploy.mjs /path/to/your/vault
 
 ## Usage
 
-- **Command palette**: Open with `Cmd/Ctrl+P`, then type "Open terminal"
+- **Command palette** (`Cmd/Ctrl+P`):
+  - **Open terminal** — split in default direction
+  - **Open terminal (bottom pane)** — horizontal split
+  - **Open terminal (right pane)** — vertical split
 - **Ribbon icon**: Click the terminal icon in the left sidebar
+- **Hotkeys**: Assign keyboard shortcuts via **Settings > Hotkeys**, search "Obshell"
 - Each terminal opens as a new pane — split, move, or tab it like any Obsidian view
 - Open multiple terminals for independent shell sessions
 
@@ -62,13 +67,35 @@ node deploy.mjs /path/to/your/vault
 
 Go to **Settings > Obshell** to configure:
 
+### Shell
+
 | Setting | Default | Description |
 |---------|---------|-------------|
 | Shell path | Auto-detected | `zsh`/`bash` on macOS/Linux, `powershell.exe` on Windows |
+| Shell arguments | (empty) | Extra args passed to the shell (e.g. `--norc --noprofile`) |
+| Default working directory | Vault root | Starting directory for new terminals |
+
+### Appearance
+
+| Setting | Default | Description |
+|---------|---------|-------------|
 | Font size | 13 | Terminal font size in pixels |
 | Font family | MesloLGS NF, Fira Code, monospace | Font with Nerd Font fallback chain |
 | Cursor blink | On | Whether the cursor blinks |
 | Scrollback | 5000 | Lines kept in scroll buffer |
+| Show tab title | On | Display current directory in the pane tab |
+
+### Theme
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| Use custom theme | Off | Override Obsidian theme with custom colors |
+| Background | #1e1e1e | Terminal background color |
+| Foreground | #d4d4d4 | Terminal text color |
+| Cursor | #569cd6 | Cursor color |
+| ANSI colors | Standard | Black, red, green, yellow, blue, magenta, cyan, white |
+
+When "Use custom theme" is off, the terminal inherits colors from your Obsidian theme automatically.
 
 For the best experience with powerline prompts (starship, powerlevel10k, oh-my-posh), install a [Nerd Font](https://www.nerdfonts.com/) and set it in the font family setting.
 

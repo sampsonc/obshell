@@ -14,14 +14,12 @@ export class ChildProcessBackend implements ITerminalBackend {
   private dataCallbacks: Array<(data: string) => void> = [];
   private exitCallbacks: Array<(code: number) => void> = [];
 
-  constructor(shell: string, cwd: string) {
-    const args: string[] = [];
-    // On unix, pass -li for login + interactive to get proper PATH and prompt
-    if (process.platform !== "win32") {
-      args.push("-li");
-    }
+  constructor(shell: string, args: string[], cwd: string) {
+    // On unix, prepend -li for login + interactive to get proper PATH and prompt
+    const fullArgs =
+      process.platform !== "win32" ? ["-li", ...args] : [...args];
 
-    this.process = spawn(shell, args, {
+    this.process = spawn(shell, fullArgs, {
       cwd,
       env: { ...process.env, TERM: "xterm-256color" },
       shell: false,
@@ -68,6 +66,7 @@ export class NodePtyBackend implements ITerminalBackend {
 
   constructor(
     shell: string,
+    args: string[],
     cwd: string,
     cols: number,
     rows: number,
@@ -79,8 +78,8 @@ export class NodePtyBackend implements ITerminalBackend {
     const nodePty = require(nodePtyPath);
     // Spawn as login shell so PATH includes /opt/homebrew/bin etc.
     // GUI apps on macOS inherit a minimal environment
-    const args = process.platform !== "win32" ? ["-l"] : [];
-    this.pty = nodePty.spawn(shell, args, {
+    const fullArgs = process.platform !== "win32" ? ["-l", ...args] : [...args];
+    this.pty = nodePty.spawn(shell, fullArgs, {
       name: "xterm-256color",
       cols,
       rows,
@@ -112,15 +111,16 @@ export class NodePtyBackend implements ITerminalBackend {
 
 export function createBackend(
   shell: string,
+  args: string[],
   cwd: string,
   cols: number,
   rows: number,
   pluginDir: string
 ): ITerminalBackend {
   try {
-    return new NodePtyBackend(shell, cwd, cols, rows, pluginDir);
+    return new NodePtyBackend(shell, args, cwd, cols, rows, pluginDir);
   } catch (e) {
     console.warn("obshell: node-pty failed, falling back to child_process:", e);
-    return new ChildProcessBackend(shell, cwd);
+    return new ChildProcessBackend(shell, args, cwd);
   }
 }
