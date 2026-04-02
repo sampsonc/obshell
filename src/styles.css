@@ -1,0 +1,23 @@
+.obshell-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+}
+
+.obshell-terminal {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.obshell-terminal .xterm {
+  height: 100%;
+  padding: 4px;
+}
+
+.obshell-terminal .xterm-viewport {
+  overflow-y: auto;
+}

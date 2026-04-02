@@ -11,11 +11,12 @@ permissions:
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: macos-latest
             arch: arm64
-          - os: macos-13
+          - os: macos-latest
             arch: x64
           - os: ubuntu-latest
             arch: x64
