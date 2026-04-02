@@ -1,0 +1,9 @@
+{
+  "id": "obshell",
+  "name": "Obshell",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.0",
+  "description": "Integrated terminal/shell pane for Obsidian",
+  "author": "",
+  "isDesktopOnly": true
+}
